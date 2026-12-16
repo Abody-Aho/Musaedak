@@ -18,16 +18,12 @@ import '../repositories/payment_gateway_repo.dart';
 /// - كشف رقم هاتف الفني للعميل (لأن الرسوم أصبحت محجوزة).
 class HoldInspectionEscrow {
   HoldInspectionEscrow({
-    required PaymentGatewayRepository paymentRepo,
-    required OrderRepository orderRepo,
-    required HelperRepository helperRepo,
+    required this._paymentRepo,
+    required this._orderRepo,
+    required this._helperRepo,
     required OtpGenerator otpGenerator,
-    Clock clock = systemClock,
-  })  : _paymentRepo = paymentRepo,
-        _orderRepo = orderRepo,
-        _helperRepo = helperRepo,
-        _otp = otpGenerator,
-        _clock = clock;
+    this._clock = systemClock,
+  }) : _otp = otpGenerator;
 
   final PaymentGatewayRepository _paymentRepo;
   final OrderRepository _orderRepo;

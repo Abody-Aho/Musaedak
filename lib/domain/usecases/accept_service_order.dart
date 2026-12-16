@@ -10,14 +10,11 @@ import '../repositories/payment_gateway_repo.dart';
 /// إذا انتهت المهلة: يُعلَّم الطلب "منتهي" وتُعاد رسوم المعاينة للعميل تلقائياً.
 class AcceptServiceOrder {
   AcceptServiceOrder({
-    required OrderRepository orderRepo,
-    required HelperRepository helperRepo,
-    required PaymentGatewayRepository paymentRepo,
-    Clock clock = systemClock,
-  })  : _orderRepo = orderRepo,
-        _helperRepo = helperRepo,
-        _paymentRepo = paymentRepo,
-        _clock = clock;
+    required this._orderRepo,
+    required this._helperRepo,
+    required this._paymentRepo,
+    this._clock = systemClock,
+  });
 
   final OrderRepository _orderRepo;
   final HelperRepository _helperRepo;

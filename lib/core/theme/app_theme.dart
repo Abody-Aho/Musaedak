@@ -73,8 +73,10 @@ abstract final class AppTheme {
       brightness: Brightness.dark,
     );
 
-    final textTheme = GoogleFonts.cairoTextTheme(base.textTheme)
+    final cairoFontFamily = GoogleFonts.cairo().fontFamily;
+    final textTheme = base.textTheme
         .apply(
+          fontFamily: cairoFontFamily,
           bodyColor: AppColors.textPrimary,
           displayColor: AppColors.textPrimary,
         )

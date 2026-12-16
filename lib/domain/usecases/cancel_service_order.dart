@@ -8,10 +8,9 @@ import '../repositories/payment_gateway_repo.dart';
 /// بعد إدخال Arrival OTP لا يمكن الإلغاء لأن الفني استحق رسوم المعاينة.
 class CancelServiceOrder {
   const CancelServiceOrder({
-    required OrderRepository orderRepo,
-    required PaymentGatewayRepository paymentRepo,
-  })  : _orderRepo = orderRepo,
-        _paymentRepo = paymentRepo;
+    required this._orderRepo,
+    required this._paymentRepo,
+  });
 
   final OrderRepository _orderRepo;
   final PaymentGatewayRepository _paymentRepo;
