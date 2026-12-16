@@ -20,6 +20,7 @@ import '../../domain/usecases/register_helper.dart';
 import '../../domain/usecases/release_final_payout.dart';
 import '../../domain/usecases/submit_itemized_invoice.dart';
 import '../../domain/usecases/verify_arrival_otp.dart';
+import '../controllers/app_role_controller.dart';
 import '../utils/otp_generator.dart';
 
 /// حقن الاعتماديات المشتركة (Initial Binding).
@@ -109,5 +110,11 @@ class AppDependencies extends Bindings {
     );
     Get.put(OpenWarrantyTicket(orderRepo: orders), permanent: true);
     Get.put(RegisterHelper(helpers), permanent: true);
+
+    // ── Global Role Switcher ──
+    Get.put(
+      AppRoleController(helperRepo: helpers, orderRepo: orders),
+      permanent: true,
+    );
   }
 }

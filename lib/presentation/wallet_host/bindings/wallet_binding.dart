@@ -1,8 +1,20 @@
 import 'package:get/get.dart';
 
-/// حالات الاستخدام والمستودعات مسجّلة مسبقاً في AppDependencies.
-/// TODO(step-2): تسجيل المتحكم `wallet_controller.dart` هنا.
+import '../../../domain/repositories/order_repo.dart';
+import '../../../domain/repositories/payment_gateway_repo.dart';
+import '../controllers/wallet_controller.dart';
+
 class WalletBinding extends Bindings {
   @override
-  void dependencies() {}
+  void dependencies() {
+    if (!Get.isRegistered<WalletController>()) {
+      Get.put(
+        WalletController(
+          paymentRepo: Get.find<PaymentGatewayRepository>(),
+          orderRepo: Get.find<OrderRepository>(),
+        ),
+        permanent: true,
+      );
+    }
+  }
 }

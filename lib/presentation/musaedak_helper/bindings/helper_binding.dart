@@ -1,8 +1,34 @@
 import 'package:get/get.dart';
 
-/// حالات الاستخدام والمستودعات مسجّلة مسبقاً في AppDependencies.
-/// TODO(step-2): تسجيل المتحكم `helper_dashboard_controller.dart` هنا.
+import '../../../core/controllers/app_role_controller.dart';
+import '../../../domain/repositories/helper_repo.dart';
+import '../../../domain/repositories/order_repo.dart';
+import '../../../domain/repositories/payment_gateway_repo.dart';
+import '../../../domain/usecases/accept_service_order.dart';
+import '../../../domain/usecases/register_helper.dart';
+import '../../../domain/usecases/release_final_payout.dart';
+import '../../../domain/usecases/submit_itemized_invoice.dart';
+import '../../../domain/usecases/verify_arrival_otp.dart';
+import '../controllers/helper_dashboard_controller.dart';
+
 class HelperBinding extends Bindings {
   @override
-  void dependencies() {}
+  void dependencies() {
+    if (!Get.isRegistered<HelperDashboardController>()) {
+      Get.put(
+        HelperDashboardController(
+          acceptOrder: Get.find<AcceptServiceOrder>(),
+          verifyArrivalOtp: Get.find<VerifyArrivalOtp>(),
+          submitInvoice: Get.find<SubmitItemizedInvoice>(),
+          releaseFinalPayout: Get.find<ReleaseFinalPayout>(),
+          registerHelper: Get.find<RegisterHelper>(),
+          helperRepo: Get.find<HelperRepository>(),
+          orderRepo: Get.find<OrderRepository>(),
+          paymentRepo: Get.find<PaymentGatewayRepository>(),
+          roleController: Get.find<AppRoleController>(),
+        ),
+        permanent: true,
+      );
+    }
+  }
 }
