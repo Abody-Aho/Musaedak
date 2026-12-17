@@ -324,34 +324,65 @@ class _IncomingOrderCard extends StatelessWidget {
     final mins = rem.isNegative ? 0 : rem.inMinutes;
     final secs = rem.isNegative ? 0 : rem.inSeconds % 60;
 
+    final isWarranty = order.isWarrantyVisit;
     return Container(
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(color: AppColors.escrowAmber, width: 1.2),
+        border: Border.all(
+          color: isWarranty ? AppColors.info : AppColors.escrowAmber,
+          width: 1.2,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (isWarranty) ...[
+            Container(
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: AppColors.infoSoft,
+                borderRadius: BorderRadius.circular(AppRadius.pill),
+                border: Border.all(color: AppColors.info.withValues(alpha: 0.7)),
+              ),
+              child: Text(
+                'زيارة ضمان مجانية (ضمن فترة الـ 7 أيام) • 0 ر.ي',
+                style: text.bodySmall?.copyWith(
+                  color: AppColors.info,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ],
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('طلب جديد ${order.id}', style: text.titleMedium),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: AppColors.escrowAmberSoft,
-                  borderRadius: BorderRadius.circular(AppRadius.pill),
-                ),
+              Expanded(
                 child: Text(
-                  'مهلة القبول: $mins:${secs.toString().padLeft(2, '0')}',
-                  style: text.bodySmall?.copyWith(
-                    color: AppColors.escrowAmber,
-                    fontWeight: FontWeight.w700,
-                  ),
+                  isWarranty
+                      ? 'زيارة ضمان ${order.id}'
+                      : 'طلب جديد ${order.id}',
+                  style: text.titleMedium,
                 ),
               ),
+              if (!isWarranty)
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: AppColors.escrowAmberSoft,
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                  ),
+                  child: Text(
+                    'مهلة القبول: $mins:${secs.toString().padLeft(2, '0')}',
+                    style: text.bodySmall?.copyWith(
+                      color: AppColors.escrowAmber,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
             ],
           ),
           const SizedBox(height: 8),
@@ -360,9 +391,11 @@ class _IncomingOrderCard extends StatelessWidget {
           Text('العطل: ${order.issueDescription}', style: text.bodySmall),
           const SizedBox(height: 6),
           Text(
-            'رسوم المعاينة المحجوزة في الضمان: ${Formatters.currency(order.inspectionFee)}',
+            isWarranty
+                ? 'التكلفة: 0 ريال يمني (تغطية ضمان الصيانة المجاني)'
+                : 'رسوم المعاينة المحجوزة في الضمان: ${Formatters.currency(order.inspectionFee)}',
             style: text.bodySmall?.copyWith(
-              color: AppColors.success,
+              color: isWarranty ? AppColors.info : AppColors.success,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -370,11 +403,16 @@ class _IncomingOrderCard extends StatelessWidget {
           ElevatedButton.icon(
             onPressed: isSubmitting ? null : onAccept,
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.helperModeAccent,
+              backgroundColor:
+                  isWarranty ? AppColors.info : AppColors.helperModeAccent,
               foregroundColor: Colors.black,
             ),
             icon: const Icon(Icons.check_rounded),
-            label: const Text('قبول الطلب والتوجه للموقع'),
+            label: Text(
+              isWarranty
+                  ? 'قبول زيارة الضمان المجانية'
+                  : 'قبول الطلب والتوجه للموقع',
+            ),
           ),
         ],
       ),

@@ -57,6 +57,11 @@ class ServiceOrderModel {
           (json['completion_otp_attempts'] as num?)?.toInt() ?? 0,
       customerRating: (json['customer_rating'] as num?)?.toInt(),
       customerReview: json['customer_review'] as String?,
+      helperRatingForCustomer:
+          (json['helper_rating_for_customer'] as num?)?.toInt(),
+      helperReviewForCustomer: json['helper_review_for_customer'] as String?,
+      orderKind: OrderKind.fromCode(json['order_kind'] as String?),
+      parentOrderId: json['parent_order_id'] as String?,
     );
   }
 
@@ -101,5 +106,9 @@ class ServiceOrderModel {
         'completion_otp_attempts': o.completionOtpAttempts,
         'customer_rating': o.customerRating,
         'customer_review': o.customerReview,
+        'helper_rating_for_customer': o.helperRatingForCustomer,
+        'helper_review_for_customer': o.helperReviewForCustomer,
+        'order_kind': o.orderKind.code,
+        'parent_order_id': o.parentOrderId,
       };
 }

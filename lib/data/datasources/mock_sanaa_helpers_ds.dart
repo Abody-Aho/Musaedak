@@ -38,6 +38,15 @@ class MockSanaaHelpersDataSource {
 
   String nextHelperId() => 'hlp-${++_newHelperCounter}';
 
+  /// إعادة بيانات الفنيين لحالتها الأولية.
+  void reset() {
+    _store.clear();
+    _newHelperCounter = 100;
+    for (final json in _seed) {
+      _store[json['id'] as String] = Map<String, dynamic>.from(json);
+    }
+  }
+
   static const List<Map<String, dynamic>> _seed = [
     // ═══════════════════ صيانة الطاقة الشمسية ═══════════════════
     {

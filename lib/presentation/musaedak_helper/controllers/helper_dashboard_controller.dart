@@ -15,6 +15,7 @@ import '../../../domain/repositories/helper_repo.dart';
 import '../../../domain/repositories/order_repo.dart';
 import '../../../domain/repositories/payment_gateway_repo.dart';
 import '../../../domain/usecases/accept_service_order.dart';
+import '../../../domain/usecases/rate_completed_order.dart';
 import '../../../domain/usecases/register_helper.dart';
 import '../../../domain/usecases/release_final_payout.dart';
 import '../../../domain/usecases/submit_itemized_invoice.dart';
@@ -29,6 +30,7 @@ class HelperDashboardController extends GetxController {
     required this._verifyArrivalOtp,
     required this._submitInvoice,
     required this._releaseFinalPayout,
+    required this._rateCustomer,
     required this._registerHelper,
     required this._helperRepo,
     required this._orderRepo,
@@ -40,6 +42,7 @@ class HelperDashboardController extends GetxController {
   final VerifyArrivalOtp _verifyArrivalOtp;
   final SubmitItemizedInvoice _submitInvoice;
   final ReleaseFinalPayout _releaseFinalPayout;
+  final RateCustomerByHelper _rateCustomer;
   final RegisterHelper _registerHelper;
   final HelperRepository _helperRepo;
   final OrderRepository _orderRepo;
@@ -61,6 +64,10 @@ class HelperDashboardController extends GetxController {
   final invoiceNotesController = TextEditingController();
   final RxInt liveLaborAmount = 0.obs;
   final RxList<SparePartItem> spareParts = <SparePartItem>[].obs;
+
+  // ── تقييم العامل للعميل (التقييم المتبادل) ──
+  final RxInt selectedCustomerStars = 5.obs;
+  final customerReviewController = TextEditingController();
 
   // ── حقول تسجيل عامل جديد (Helper Onboarding) ──
   final fullNameController = TextEditingController();
@@ -184,7 +191,7 @@ class HelperDashboardController extends GetxController {
   Future<void> verifyArrival(String orderId) async {
     isSubmitting.value = true;
     try {
-      await _verifyArrivalOtp(
+      final updated = await _verifyArrivalOtp(
         orderId: orderId,
         helperId: _roleController.activeHelperId.value,
         enteredOtp: arrivalOtpController.text.trim(),
@@ -192,8 +199,12 @@ class HelperDashboardController extends GetxController {
       arrivalOtpController.clear();
       await _loadActiveHelper();
       Get.snackbar(
-        'تم إثبات الوصول بنجاح',
-        'تم تحويل رسوم المعاينة (2,500 ر.ي) إلى محفظتك. يمكنك الآن إرسال فاتورة التنفيذ.',
+        updated.isWarrantyVisit
+            ? 'تم تأكيد حضور زيارة الضمان المجانية'
+            : 'تم إثبات الوصول بنجاح',
+        updated.isWarrantyVisit
+            ? 'تم إغلاق زيارة الضمان المجانية (0 ر.ي) بنجاح.'
+            : 'تم تحويل رسوم المعاينة (2,500 ر.ي) إلى محفظتك. يمكنك الآن إرسال فاتورة التنفيذ.',
         snackPosition: SnackPosition.BOTTOM,
       );
     } on MusaedakException catch (e) {
@@ -262,6 +273,29 @@ class HelperDashboardController extends GetxController {
       Get.snackbar(
         'تم تحرير المستحقات لمحفظتك!',
         'أُضيف صافي أجرة اليد + قيمة قطع الغيار لمحفظتك وتم تفعيل ضمان 7 أيام.',
+        snackPosition: SnackPosition.BOTTOM,
+      );
+    } on MusaedakException catch (e) {
+      _showError(e.messageAr);
+    } finally {
+      isSubmitting.value = false;
+    }
+  }
+
+  /// تقييم العامل للعميل (1-5 نجوم) بعد إتمام الطلب.
+  Future<void> submitCustomerRating(String orderId) async {
+    isSubmitting.value = true;
+    try {
+      await _rateCustomer(
+        orderId: orderId,
+        helperId: _roleController.activeHelperId.value,
+        stars: selectedCustomerStars.value,
+        review: customerReviewController.text.trim(),
+      );
+      customerReviewController.clear();
+      Get.snackbar(
+        'شكراً لتقييمك',
+        'تم حفظ تقييمك للعميل بنجاح.',
         snackPosition: SnackPosition.BOTTOM,
       );
     } on MusaedakException catch (e) {
@@ -352,6 +386,7 @@ class HelperDashboardController extends GetxController {
     laborDescController.dispose();
     laborAmountController.dispose();
     invoiceNotesController.dispose();
+    customerReviewController.dispose();
     fullNameController.dispose();
     phoneController.dispose();
     nationalIdController.dispose();

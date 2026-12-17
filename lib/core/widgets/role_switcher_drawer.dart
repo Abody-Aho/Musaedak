@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../../domain/entities/wallet_account.dart';
 import '../../domain/repositories/payment_gateway_repo.dart';
 import '../../routes/app_pages.dart';
+import '../config/app_config.dart';
 import '../constants/app_constants.dart';
 import '../controllers/app_role_controller.dart';
 import '../theme/app_colors.dart';
@@ -244,6 +245,45 @@ class RoleSwitcherDrawer extends StatelessWidget {
                 },
               ),
             ),
+            const SizedBox(height: AppSpacing.lg),
+            const Divider(),
+            const SizedBox(height: AppSpacing.md),
+            if (AppConfig.isDemoMode)
+              OutlinedButton.icon(
+                onPressed: () {
+                  Navigator.of(context).pop();
+                  Get.dialog<void>(
+                    AlertDialog(
+                      title: const Text('إعادة ضبط بيانات العرض'),
+                      content: const Text(
+                        'سيتم تصفير جميع الطلبات والعمولات وإعادة رصيد العميل إلى 150,000 ريال يمني استعداداً لعرض تجريبي جديد.',
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Get.back<void>(),
+                          child: const Text('إلغاء'),
+                        ),
+                        ElevatedButton(
+                          onPressed: () {
+                            Get.back<void>();
+                            roleCtrl.resetDemoData();
+                          },
+                          style: ElevatedButton.styleFrom(
+                            minimumSize: const Size(120, 42),
+                          ),
+                          child: const Text('إعادة الضبط'),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+                style: OutlinedButton.styleFrom(
+                  side: const BorderSide(color: AppColors.escrowAmber),
+                  foregroundColor: AppColors.escrowAmber,
+                ),
+                icon: const Icon(Icons.restart_alt_rounded),
+                label: const Text('إعادة ضبط بيانات العرض (Reset Demo)'),
+              ),
           ],
         ),
       ),

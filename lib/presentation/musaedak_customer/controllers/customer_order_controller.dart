@@ -26,6 +26,7 @@ class CustomerOrderController extends GetxController {
     required this._holdInspectionEscrow,
     required this._approveAndFundInvoice,
     required this._rejectInvoice,
+    required this._closeAsInspectionOnly,
     required this._cancelOrder,
     required this._rateOrder,
     required this._openWarrantyTicket,
@@ -37,6 +38,7 @@ class CustomerOrderController extends GetxController {
   final HoldInspectionEscrow _holdInspectionEscrow;
   final ApproveAndFundInvoice _approveAndFundInvoice;
   final RejectInvoice _rejectInvoice;
+  final CloseAsInspectionOnly _closeAsInspectionOnly;
   final CancelServiceOrder _cancelOrder;
   final RateCompletedOrder _rateOrder;
   final OpenWarrantyTicket _openWarrantyTicket;
@@ -206,6 +208,23 @@ class CustomerOrderController extends GetxController {
     }
   }
 
+  /// رفض الفاتورة والاكتفاء بالمعاينة (تُحتسب رسوم المعاينة 2,500 ر.ي للمساعد ويُغلق الطلب).
+  Future<void> closeAsInspectionOnly(String orderId, {String? reason}) async {
+    isSubmitting.value = true;
+    try {
+      await _closeAsInspectionOnly(orderId: orderId, reason: reason);
+      Get.snackbar(
+        'تم إغلاق الطلب — اكتفاء بالمعاينة',
+        'احتُسبت رسوم المعاينة (2,500 ر.ي) للمساعد تعويضاً عن حضوره دون خصم قيمة الإصلاح.',
+        snackPosition: SnackPosition.BOTTOM,
+      );
+    } on MusaedakException catch (e) {
+      _showError(e.messageAr);
+    } finally {
+      isSubmitting.value = false;
+    }
+  }
+
   Future<void> cancelOrder(String orderId) async {
     isSubmitting.value = true;
     try {
@@ -248,8 +267,8 @@ class CustomerOrderController extends GetxController {
     try {
       await _openWarrantyTicket(orderId: orderId, description: description);
       Get.snackbar(
-        'تم فتح تذكرة ضمان مجانية',
-        'سيتم متابعة العطل ضمن ضمان الصيانة لمدة 7 أيام',
+        'تم فتح تذكرة ضمان مجانية (0 ر.ي)',
+        'أُرسل طلب "زيارة ضمان مجانية" مباشرة إلى لوحة المساعد المعني ضمن فترة الـ 7 أيام.',
         snackPosition: SnackPosition.BOTTOM,
       );
     } on MusaedakException catch (e) {

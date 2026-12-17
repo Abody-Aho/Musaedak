@@ -5,6 +5,7 @@ import '../../../core/controllers/app_role_controller.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/widgets/revenue_transparency_card.dart';
 import '../../../core/widgets/role_switcher_drawer.dart';
 import '../../../domain/entities/service_order.dart';
 import '../controllers/helper_dashboard_controller.dart';
@@ -195,8 +196,13 @@ class HelperInvoiceBuilderView extends GetView<HelperDashboardController> {
                       size: 46,
                     ),
                     const SizedBox(height: AppSpacing.sm),
-                    Text('تم تسليم الطلب وتحويل مستحقاتك!',
-                        style: text.titleLarge),
+                    Text(
+                      order.isWarrantyVisit
+                          ? 'تم إتمام زيارة الضمان المجانية!'
+                          : 'تم تسليم الطلب وتحويل مستحقاتك!',
+                      style: text.titleLarge,
+                      textAlign: TextAlign.center,
+                    ),
                     if (order.invoice != null) ...[
                       const SizedBox(height: 6),
                       Text(
@@ -206,15 +212,88 @@ class HelperInvoiceBuilderView extends GetView<HelperDashboardController> {
                         ),
                       ),
                     ],
-                    const SizedBox(height: AppSpacing.lg),
-                    ElevatedButton.icon(
-                      onPressed: () => Get.find<AppRoleController>()
-                          .switchToCustomer(openActiveOrder: false),
-                      icon: const Icon(Icons.person_rounded),
-                      label: const Text('العودة لوضع العميل (رؤية الإيصال والضمان)'),
-                    ),
                   ],
                 ),
+              ),
+              if (order.invoice != null) ...[
+                const SizedBox(height: AppSpacing.md),
+                RevenueTransparencyCard(order: order),
+              ],
+              const SizedBox(height: AppSpacing.md),
+
+              // ── تقييم العامل للعميل (التقييم المتبادل 5 نجوم) ──
+              Container(
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(AppRadius.card),
+                ),
+                child: order.helperRatingForCustomer != null
+                    ? Row(
+                        children: [
+                          const Icon(Icons.star_rounded,
+                              color: AppColors.escrowAmber),
+                          const SizedBox(width: 8),
+                          Text(
+                            'تقييمك للعميل: ${order.helperRatingForCustomer} / 5 نجوم',
+                            style: text.titleSmall,
+                          ),
+                        ],
+                      )
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('قيّم تعامل العميل (${order.customerName})',
+                              style: text.titleMedium),
+                          const SizedBox(height: AppSpacing.sm),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: List.generate(5, (i) {
+                              final star = i + 1;
+                              final selected = star <=
+                                  controller.selectedCustomerStars.value;
+                              return IconButton(
+                                onPressed: () => controller
+                                    .selectedCustomerStars.value = star,
+                                icon: Icon(
+                                  selected
+                                      ? Icons.star_rounded
+                                      : Icons.star_outline_rounded,
+                                  color: AppColors.escrowAmber,
+                                  size: 32,
+                                ),
+                              );
+                            }),
+                          ),
+                          const SizedBox(height: AppSpacing.sm),
+                          TextField(
+                            controller: controller.customerReviewController,
+                            decoration: const InputDecoration(
+                              labelText: 'ملاحظات عن العميل (اختياري)',
+                              hintText: 'مثال: متعاون والوصف مطابق للعطل',
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          ElevatedButton(
+                            onPressed: controller.isSubmitting.value
+                                ? null
+                                : () =>
+                                    controller.submitCustomerRating(order.id),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.helperModeAccent,
+                              foregroundColor: Colors.black,
+                            ),
+                            child: const Text('إرسال تقييم العميل'),
+                          ),
+                        ],
+                      ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              ElevatedButton.icon(
+                onPressed: () => Get.find<AppRoleController>()
+                    .switchToCustomer(openActiveOrder: false),
+                icon: const Icon(Icons.person_rounded),
+                label: const Text('العودة لوضع العميل (رؤية الإيصال والضمان)'),
               ),
             ],
           ],
@@ -561,9 +640,16 @@ class _CalcRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: bold ? text.titleSmall : text.bodySmall),
+          Expanded(
+            child: Text(
+              label,
+              style: bold ? text.titleSmall : text.bodySmall,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const SizedBox(width: 8),
           Text(
             Formatters.currency(amount, short: true),
             style: (bold ? text.titleSmall : text.bodyMedium)?.copyWith(

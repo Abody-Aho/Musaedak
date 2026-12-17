@@ -4,6 +4,7 @@ import '../../data/datasources/mock_jaib_escrow_ds.dart';
 import '../../data/datasources/mock_orders_ds.dart';
 import '../../data/datasources/mock_sanaa_helpers_ds.dart';
 import '../../data/repositories_impl/helper_repo_impl.dart';
+import '../../data/repositories_impl/jaib_api_payment_impl.dart';
 import '../../data/repositories_impl/order_repo_impl.dart';
 import '../../data/repositories_impl/payment_gateway_impl.dart';
 import '../../domain/repositories/helper_repo.dart';
@@ -20,6 +21,7 @@ import '../../domain/usecases/register_helper.dart';
 import '../../domain/usecases/release_final_payout.dart';
 import '../../domain/usecases/submit_itemized_invoice.dart';
 import '../../domain/usecases/verify_arrival_otp.dart';
+import '../config/app_config.dart';
 import '../controllers/app_role_controller.dart';
 import '../utils/otp_generator.dart';
 
@@ -39,7 +41,9 @@ class AppDependencies extends Bindings {
 
     // ── Repositories ──
     Get.put<PaymentGatewayRepository>(
-      PaymentGatewayImpl(Get.find<MockJaibEscrowDataSource>()),
+      AppConfig.isDemoMode
+          ? PaymentGatewayImpl(Get.find<MockJaibEscrowDataSource>())
+          : const JaibApiPaymentImpl(),
       permanent: true,
     );
     Get.put<HelperRepository>(
@@ -97,6 +101,10 @@ class AppDependencies extends Bindings {
     );
     Get.put(RejectInvoice(orders), permanent: true);
     Get.put(
+      CloseAsInspectionOnly(orderRepo: orders, paymentRepo: payment),
+      permanent: true,
+    );
+    Get.put(
       ReleaseFinalPayout(
         orderRepo: orders,
         paymentRepo: payment,
@@ -108,12 +116,22 @@ class AppDependencies extends Bindings {
       RateCompletedOrder(orderRepo: orders, helperRepo: helpers),
       permanent: true,
     );
-    Get.put(OpenWarrantyTicket(orderRepo: orders), permanent: true);
+    Get.put(RateCustomerByHelper(orders), permanent: true);
+    Get.put(
+      OpenWarrantyTicket(orderRepo: orders, otpGenerator: otp),
+      permanent: true,
+    );
     Get.put(RegisterHelper(helpers), permanent: true);
 
     // ── Global Role Switcher ──
     Get.put(
-      AppRoleController(helperRepo: helpers, orderRepo: orders),
+      AppRoleController(
+        helperRepo: helpers,
+        orderRepo: orders,
+        escrowDs: Get.find<MockJaibEscrowDataSource>(),
+        ordersDs: Get.find<MockOrdersDataSource>(),
+        helpersDs: Get.find<MockSanaaHelpersDataSource>(),
+      ),
       permanent: true,
     );
   }

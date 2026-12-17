@@ -67,6 +67,19 @@ class VerifyArrivalOtp {
       );
     }
 
+    final now = _clock();
+
+    if (order.isWarrantyVisit) {
+      // زيارة الضمان المجانية (0 ريال): إثبات الوصول يُغلق الزيارة مباشرة دون فاتورة.
+      return _orderRepo.updateOrder(
+        order.copyWith(
+          status: OrderStatus.completed,
+          arrivedAt: now,
+          completedAt: now,
+        ),
+      );
+    }
+
     await _paymentRepo.releaseInspectionFee(
       customerId: order.customerId,
       helperId: order.helperId,
@@ -75,7 +88,7 @@ class VerifyArrivalOtp {
     );
 
     return _orderRepo.updateOrder(
-      order.copyWith(status: OrderStatus.arrived, arrivedAt: _clock()),
+      order.copyWith(status: OrderStatus.arrived, arrivedAt: now),
     );
   }
 }

@@ -103,3 +103,58 @@ class RejectInvoice {
     );
   }
 }
+
+/// رفض العميل لفاتورة التنفيذ والاكتفاء بالمعاينة فقط.
+///
+/// بما أن المساعد أثبت وصوله بـ Arrival OTP، تبقى رسوم المعاينة (2,500 ر.ي)
+/// في محفظته تعويضاً عن حضوره، ويُغلق الطلب بأمان دون خصم قيمة الإصلاح.
+class CloseAsInspectionOnly {
+  const CloseAsInspectionOnly({
+    required this._orderRepo,
+    required this._paymentRepo,
+  });
+
+  final OrderRepository _orderRepo;
+  final PaymentGatewayRepository _paymentRepo;
+
+  Future<ServiceOrder> call({
+    required String orderId,
+    String? reason,
+  }) async {
+    final order = await _orderRepo.getOrderById(orderId);
+    if (order == null) {
+      throw const MusaedakException(
+        MusaedakErrorCode.orderNotFound,
+        'الطلب غير موجود',
+      );
+    }
+    if (order.status != OrderStatus.invoiceSubmitted &&
+        order.status != OrderStatus.arrived) {
+      throw const MusaedakException(
+        MusaedakErrorCode.invalidOrderState,
+        'يمكن الاكتفاء بالمعاينة فقط بعد وصول المساعد أو استلام الفاتورة',
+      );
+    }
+
+    // في حال بقيت رسوم المعاينة في الضمان لأي سبب، تُحرَّر للمساعد تعويضاً عن حضوره.
+    final remainingEscrow = await _paymentRepo.getEscrowForOrder(order.id);
+    if (remainingEscrow > 0) {
+      await _paymentRepo.releaseInspectionFee(
+        customerId: order.customerId,
+        helperId: order.helperId,
+        orderId: order.id,
+        amount: remainingEscrow,
+      );
+    }
+
+    return _orderRepo.updateOrder(
+      order.copyWith(
+        status: OrderStatus.inspectionOnlyClosed,
+        clearInvoice: true,
+        invoiceRejectionReason: (reason?.trim().isNotEmpty ?? false)
+            ? reason!.trim()
+            : 'اكتفى العميل بالمعاينة دون تنفيذ الإصلاح',
+      ),
+    );
+  }
+}

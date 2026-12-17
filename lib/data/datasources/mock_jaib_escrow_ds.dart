@@ -11,13 +11,19 @@ import '../models/wallet_account_model.dart';
 class MockJaibEscrowDataSource {
   MockJaibEscrowDataSource({
     this.latency = const Duration(milliseconds: 350),
-    int initialCustomerBalance = AppConstants.initialCustomerBalance,
+    this._initialCustomerBalance = AppConstants.initialCustomerBalance,
   }) {
+    _seedInitialAccounts();
+  }
+
+  final int _initialCustomerBalance;
+
+  void _seedInitialAccounts() {
     _accounts[AppConstants.demoCustomerId] = WalletAccountModel(
       id: AppConstants.demoCustomerId,
       ownerName: AppConstants.demoCustomerName,
       ownerType: WalletOwnerType.customer,
-      availableBalance: initialCustomerBalance,
+      availableBalance: _initialCustomerBalance,
       escrowBalance: 0,
     );
     _accounts[jaibAccountId] = const WalletAccountModel(
@@ -41,6 +47,16 @@ class MockJaibEscrowDataSource {
       availableBalance: 0,
       escrowBalance: 0,
     );
+  }
+
+  /// إعادة ضبط جميع الأرصدة والضمان والحركات لبداية عرض حي جديد.
+  void reset() {
+    _accounts.clear();
+    _escrowByOrder.clear();
+    _transactions.clear();
+    _txCounter = 0;
+    _seedInitialAccounts();
+    _notify();
   }
 
   static const String jaibAccountId = 'platform:jaib';

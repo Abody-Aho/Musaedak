@@ -17,6 +17,7 @@ import 'package:musaedak/domain/usecases/approve_and_fund_invoice.dart';
 import 'package:musaedak/domain/usecases/get_matched_helpers.dart';
 import 'package:musaedak/domain/usecases/hold_inspection_escrow.dart';
 import 'package:musaedak/domain/usecases/open_warranty_ticket.dart';
+import 'package:musaedak/domain/usecases/rate_completed_order.dart';
 import 'package:musaedak/domain/usecases/release_final_payout.dart';
 import 'package:musaedak/domain/usecases/submit_itemized_invoice.dart';
 import 'package:musaedak/domain/usecases/verify_arrival_otp.dart';
@@ -181,16 +182,89 @@ void main() {
     final helper = await helpers.getHelperById(helperId);
     expect(helper!.status, HelperVerificationStatus.trusted);
 
-    // ── تذكرة ضمان خلال 7 أيام ثم انتهاء الضمان ──
+    // ── تذكرة ضمان خلال 7 أيام → تنشئ زيارة ضمان مجانية (0 ر.ي) للعامل ──
     final warranty = OpenWarrantyTicket(orderRepo: orders, clock: clock);
     order = await warranty(orderId: order.id, description: 'عاد العطل');
     expect(order.hasOpenWarrantyTicket, isTrue);
+
+    final helperOrders = await orders.getHelperOrders(helperId);
+    final warrantyVisit =
+        helperOrders.firstWhere((o) => o.orderKind == OrderKind.warrantyVisit);
+    expect(warrantyVisit.inspectionFee, 0);
+    expect(warrantyVisit.parentOrderId, order.id);
+    expect(warrantyVisit.status, OrderStatus.awaitingAcceptance);
+
+    // ── التقييم المتبادل (5 نجوم) ──
+    order = await RateCompletedOrder(orderRepo: orders, helperRepo: helpers)(
+      orderId: order.id,
+      stars: 5,
+    );
+    expect(order.customerRating, 5);
+    order = await RateCustomerByHelper(orders)(
+      orderId: order.id,
+      helperId: helperId,
+      stars: 5,
+    );
+    expect(order.helperRatingForCustomer, 5);
 
     now = now.add(const Duration(days: 8));
     await expectLater(
       warranty(orderId: order.id, description: 'مرة أخرى'),
       throwsA(isA<MusaedakException>()),
     );
+  });
+
+  test('reject invoice and close as inspection-only keeps 2500 with helper',
+      () async {
+    const customerId = AppConstants.demoCustomerId;
+    const helperId = 'hlp-001';
+
+    var order = await HoldInspectionEscrow(
+      paymentRepo: payment,
+      orderRepo: orders,
+      helperRepo: helpers,
+      otpGenerator: otp,
+      clock: clock,
+    )(
+      customerId: customerId,
+      customerName: AppConstants.demoCustomerName,
+      customerPhone: AppConstants.demoCustomerPhone,
+      helperId: helperId,
+      trade: TradeCategory.solarEnergy,
+      issueDescription: 'الانفرتر يفصل',
+      district: 'السبعين',
+    );
+    order = await AcceptServiceOrder(
+      orderRepo: orders,
+      helperRepo: helpers,
+      paymentRepo: payment,
+      clock: clock,
+    )(orderId: order.id, helperId: helperId);
+    order = await VerifyArrivalOtp(
+      orderRepo: orders,
+      paymentRepo: payment,
+      clock: clock,
+    )(orderId: order.id, helperId: helperId, enteredOtp: order.arrivalOtp);
+    order = await SubmitItemizedInvoice(orderRepo: orders, clock: clock)(
+      orderId: order.id,
+      helperId: helperId,
+      laborDescription: 'تبديل انفرتر',
+      laborAmount: 30000,
+      spareParts: const [],
+    );
+
+    order = await CloseAsInspectionOnly(
+      orderRepo: orders,
+      paymentRepo: payment,
+    )(orderId: order.id);
+
+    expect(order.status, OrderStatus.inspectionOnlyClosed);
+    // العميل دفع رسوم المعاينة فقط (2,500) ولم يُخصم أي مبلغ للإصلاح.
+    final custWallet = await payment.getCustomerWallet(customerId);
+    expect(custWallet.availableBalance, 150000 - 2500);
+    expect(custWallet.escrowBalance, 0);
+    // العامل احتفظ برسوم المعاينة (2,500) تعويضاً عن حضوره.
+    expect((await payment.getHelperWallet(helperId)).availableBalance, 2500);
   });
 
   test('acceptance window expiry refunds inspection fee', () async {

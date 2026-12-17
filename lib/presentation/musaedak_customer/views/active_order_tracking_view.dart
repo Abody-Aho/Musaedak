@@ -81,6 +81,57 @@ class ActiveOrderTrackingView extends GetView<CustomerOrderController> {
                 isSubmitting: controller.isSubmitting.value,
                 onApprove: () => controller.approveInvoice(order.id),
                 onReject: () => _showRejectDialog(context, order.id),
+                onInspectionOnly: () =>
+                    _showInspectionOnlyDialog(context, order.id),
+              ),
+              const SizedBox(height: AppSpacing.md),
+            ],
+
+            // ── إغلاق بالمعاينة فقط (رفض الفاتورة والاكتفاء بالمعاينة) ──
+            if (order.status == OrderStatus.inspectionOnlyClosed) ...[
+              Container(
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(AppRadius.hero),
+                  border: Border.all(
+                    color: AppColors.escrowAmber.withValues(alpha: 0.6),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.info_outline_rounded,
+                          color: AppColors.escrowAmber,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'تم إغلاق الطلب — اكتفاء بالمعاينة',
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleMedium
+                                ?.copyWith(color: AppColors.escrowAmber),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'احتُسبت رسوم المعاينة (${Formatters.currency(order.inspectionFee, short: true)}) لمحفظة المساعد تعويضاً عن حضوره بعد تأكيد Arrival OTP، ولم يُخصم أي مبلغ مقابل الإصلاح.',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    OutlinedButton.icon(
+                      onPressed: () => Get.offAllNamed(Routes.jaibHome),
+                      icon: const Icon(Icons.home_outlined),
+                      label: const Text('العودة إلى محفظة جيب'),
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: AppSpacing.md),
             ],
@@ -166,6 +217,35 @@ class ActiveOrderTrackingView extends GetView<CustomerOrderController> {
           'للعرض الحي: انتقل لوضع المساعد لإدخال Completion OTP',
         _ => 'الانتقال لوضع المساعد',
       };
+
+  void _showInspectionOnlyDialog(BuildContext context, String orderId) {
+    Get.dialog<void>(
+      AlertDialog(
+        title: const Text('رفض الفاتورة والاكتفاء بالمعاينة'),
+        content: const Text(
+          'سيتم إغلاق الطلب بأمان دون خصم قيمة الإصلاح أو قطع الغيار، بينما تبقى رسوم المعاينة (2,500 ر.ي) في محفظة المساعد تعويضاً عن حضوره للموقع.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Get.back<void>(),
+            child: const Text('تراجع'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Get.back<void>();
+              controller.closeAsInspectionOnly(orderId);
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.escrowAmber,
+              foregroundColor: Colors.black,
+              minimumSize: const Size(120, 42),
+            ),
+            child: const Text('تأكيد الاكتفاء بالمعاينة'),
+          ),
+        ],
+      ),
+    );
+  }
 
   void _showRejectDialog(BuildContext context, String orderId) {
     final reasonCtrl = TextEditingController();
@@ -257,6 +337,7 @@ class _OrderStatusHeader extends StatelessWidget {
   Color _statusColor(OrderStatus s) => switch (s) {
         OrderStatus.completed => AppColors.success,
         OrderStatus.cancelled || OrderStatus.expired => AppColors.error,
+        OrderStatus.inspectionOnlyClosed => AppColors.info,
         OrderStatus.invoiceSubmitted => AppColors.jaibRedLight,
         _ => AppColors.escrowAmber,
       };
@@ -477,6 +558,7 @@ class _InvoiceReviewCard extends StatelessWidget {
     required this.isSubmitting,
     required this.onApprove,
     required this.onReject,
+    required this.onInspectionOnly,
   });
 
   final ServiceOrder order;
@@ -484,6 +566,7 @@ class _InvoiceReviewCard extends StatelessWidget {
   final bool isSubmitting;
   final VoidCallback onApprove;
   final VoidCallback onReject;
+  final VoidCallback onInspectionOnly;
 
   @override
   Widget build(BuildContext context) {
@@ -591,10 +674,26 @@ class _InvoiceReviewCard extends StatelessWidget {
                     side: const BorderSide(color: AppColors.error),
                     foregroundColor: AppColors.error,
                   ),
-                  child: const Text('رفض'),
+                  child: const Text('تعديل'),
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: TextButton.icon(
+              onPressed: isSubmitting ? null : onInspectionOnly,
+              icon: const Icon(
+                Icons.do_not_disturb_on_outlined,
+                size: 18,
+                color: AppColors.escrowAmber,
+              ),
+              label: const Text(
+                'رفض الفاتورة والاكتفاء بالمعاينة (2,500 ر.ي فقط)',
+                style: TextStyle(color: AppColors.escrowAmber),
+              ),
+            ),
           ),
         ],
       ),

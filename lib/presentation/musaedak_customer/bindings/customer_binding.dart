@@ -20,6 +20,7 @@ class CustomerBinding extends Bindings {
           holdInspectionEscrow: Get.find<HoldInspectionEscrow>(),
           approveAndFundInvoice: Get.find<ApproveAndFundInvoice>(),
           rejectInvoice: Get.find<RejectInvoice>(),
+          closeAsInspectionOnly: Get.find<CloseAsInspectionOnly>(),
           cancelOrder: Get.find<CancelServiceOrder>(),
           rateOrder: Get.find<RateCompletedOrder>(),
           openWarrantyTicket: Get.find<OpenWarrantyTicket>(),

@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../core/constants/app_constants.dart';
+import '../../../core/controllers/app_role_controller.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/widgets/revenue_transparency_card.dart';
 import '../../../core/widgets/role_switcher_drawer.dart';
 import '../../../domain/entities/service_order.dart';
 import '../../../routes/app_pages.dart';
@@ -134,12 +136,15 @@ class CompletionWarrantyView extends GetView<CustomerOrderController> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Text(
-                                  'تذكرة ${t.id}',
-                                  style: text.titleSmall,
+                                Expanded(
+                                  child: Text(
+                                    'تذكرة ${t.id} (زيارة ضمان 0 ر.ي)',
+                                    style: text.titleSmall,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
                                 ),
+                                const SizedBox(width: 8),
                                 Text(
                                   t.status.labelAr,
                                   style: text.bodySmall?.copyWith(
@@ -153,6 +158,18 @@ class CompletionWarrantyView extends GetView<CustomerOrderController> {
                             Text(t.description, style: text.bodySmall),
                           ],
                         ),
+                      ),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () => Get.find<AppRoleController>()
+                          .switchToHelper(helperId: order.helperId),
+                      style: OutlinedButton.styleFrom(
+                        side: const BorderSide(color: AppColors.helperModeAccent),
+                        foregroundColor: AppColors.helperModeAccent,
+                      ),
+                      icon: const Icon(Icons.engineering_rounded),
+                      label: const Text(
+                        'للعرض الحي: عرض زيارة الضمان المجانية في لوحة العامل',
                       ),
                     ),
                   ],
@@ -172,46 +189,8 @@ class CompletionWarrantyView extends GetView<CustomerOrderController> {
 
             const SizedBox(height: AppSpacing.lg),
 
-            // ── إيصال الدفع وتوزيع المستحقات ──
-            if (invoice != null)
-              Container(
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(AppRadius.card),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('ملخص الفاتورة والتسوية', style: text.titleMedium),
-                    const SizedBox(height: AppSpacing.md),
-                    _ReceiptRow(
-                      'رسوم المعاينة (المرحلة 1)',
-                      Formatters.currency(order.inspectionFee, short: true),
-                    ),
-                    _ReceiptRow(
-                      'أجرة اليد (المصنعية)',
-                      Formatters.currency(invoice.laborAmount, short: true),
-                    ),
-                    _ReceiptRow(
-                      'قطع الغيار (معفاة من العمولة 0%)',
-                      Formatters.currency(invoice.sparePartsTotal, short: true),
-                    ),
-                    const Divider(height: 18),
-                    _ReceiptRow(
-                      'الإجمالي المدفوع من محفظتك',
-                      Formatters.currency(order.customerGrandTotal),
-                      bold: true,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'صافي ما وصل للمساعد: ${Formatters.currency(order.inspectionFee + invoice.helperPayout, short: true)} • '
-                      'عمولة المنصة (10% من أجرة اليد): ${Formatters.currency(invoice.commission.totalCommission, short: true)}',
-                      style: text.bodySmall,
-                    ),
-                  ],
-                ),
-              ),
+            // ── بطاقة شفافية العمولات وصندوق الطوارئ (توزيع العائد المالي للعملية) ──
+            if (invoice != null) RevenueTransparencyCard(order: order),
 
             const SizedBox(height: AppSpacing.lg),
 
@@ -317,35 +296,6 @@ class CompletionWarrantyView extends GetView<CustomerOrderController> {
             },
             style: ElevatedButton.styleFrom(minimumSize: const Size(110, 42)),
             child: const Text('فتح التذكرة'),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ReceiptRow extends StatelessWidget {
-  const _ReceiptRow(this.label, this.value, {this.bold = false});
-
-  final String label;
-  final String value;
-  final bool bold;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(label, style: bold ? text.titleSmall : text.bodySmall),
-          Text(
-            value,
-            style: (bold ? text.titleSmall : text.bodyMedium)?.copyWith(
-              color: bold ? AppColors.success : AppColors.textPrimary,
-              fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
-            ),
           ),
         ],
       ),

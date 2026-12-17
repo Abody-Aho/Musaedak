@@ -1,6 +1,21 @@
 import '../../core/constants/trade_categories.dart';
 import 'execution_invoice.dart';
 
+/// نوع الطلب: طلب خدمة عادي أو زيارة ضمان مجانية (0 ريال) خلال 7 أيام.
+enum OrderKind {
+  standard('standard', 'طلب خدمة'),
+  warrantyVisit('warranty_visit', 'زيارة ضمان مجانية');
+
+  const OrderKind(this.code, this.labelAr);
+  final String code;
+  final String labelAr;
+
+  static OrderKind fromCode(String? code) => OrderKind.values.firstWhere(
+        (k) => k.code == code,
+        orElse: () => OrderKind.standard,
+      );
+}
+
 /// دورة حياة طلب الخدمة.
 enum OrderStatus {
   /// تم حجز رسوم المعاينة في الضمان، بانتظار قبول الفني (5 دقائق).
@@ -21,6 +36,9 @@ enum OrderStatus {
   /// أُدخل Completion OTP وتم تحويل المستحقات وتفعيل الضمان.
   completed('مكتمل'),
 
+  /// رفض العميل فاتورة التنفيذ واكتفى بالمعاينة (تُحتسب رسوم المعاينة للفني).
+  inspectionOnlyClosed('مغلق — اكتفاء بالمعاينة'),
+
   /// انتهت نافذة القبول دون رد، واسترجع العميل رسوم المعاينة.
   expired('انتهت مهلة القبول'),
 
@@ -31,7 +49,10 @@ enum OrderStatus {
   final String labelAr;
 
   bool get isActive =>
-      this != completed && this != expired && this != cancelled;
+      this != completed &&
+      this != inspectionOnlyClosed &&
+      this != expired &&
+      this != cancelled;
 
   /// هل حُجزت رسوم المعاينة (وبالتالي يُكشف رقم الفني)؟
   bool get revealsHelperPhone => this != expired && this != cancelled;
@@ -95,6 +116,10 @@ class ServiceOrder {
     this.completionOtpAttempts = 0,
     this.customerRating,
     this.customerReview,
+    this.helperRatingForCustomer,
+    this.helperReviewForCustomer,
+    this.orderKind = OrderKind.standard,
+    this.parentOrderId,
   });
 
   final String id;
@@ -140,14 +165,21 @@ class ServiceOrder {
 
   final int? customerRating;
   final String? customerReview;
+  final int? helperRatingForCustomer;
+  final String? helperReviewForCustomer;
+  final OrderKind orderKind;
+  final String? parentOrderId;
 
-  /// رقم الفني لا يظهر إلا بعد حجز رسوم المعاينة في الضمان.
+  bool get isWarrantyVisit => orderKind == OrderKind.warrantyVisit;
+
+  /// رقم الفني لا يظهر إلا بعد حجز رسوم المعاينة في الضمان (أو في زيارة الضمان).
   String get visibleHelperPhone =>
-      inspectionEscrowHeld && status.revealsHelperPhone
+      (inspectionEscrowHeld || isWarrantyVisit) && status.revealsHelperPhone
           ? helperPhone
           : _mask(helperPhone);
 
-  bool get isPhoneRevealed => inspectionEscrowHeld && status.revealsHelperPhone;
+  bool get isPhoneRevealed =>
+      (inspectionEscrowHeld || isWarrantyVisit) && status.revealsHelperPhone;
 
   bool isAcceptanceExpired(DateTime now) =>
       status == OrderStatus.awaitingAcceptance && now.isAfter(acceptanceDeadline);
@@ -192,6 +224,8 @@ class ServiceOrder {
     int? completionOtpAttempts,
     int? customerRating,
     String? customerReview,
+    int? helperRatingForCustomer,
+    String? helperReviewForCustomer,
   }) =>
       ServiceOrder(
         id: id,
@@ -227,5 +261,11 @@ class ServiceOrder {
             completionOtpAttempts ?? this.completionOtpAttempts,
         customerRating: customerRating ?? this.customerRating,
         customerReview: customerReview ?? this.customerReview,
+        helperRatingForCustomer:
+            helperRatingForCustomer ?? this.helperRatingForCustomer,
+        helperReviewForCustomer:
+            helperReviewForCustomer ?? this.helperReviewForCustomer,
+        orderKind: orderKind,
+        parentOrderId: parentOrderId,
       );
 }

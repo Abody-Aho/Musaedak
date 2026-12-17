@@ -49,5 +49,13 @@ class MockOrdersDataSource {
   String nextReferenceId(String prefix) =>
       '$prefix-${DateTime.now().millisecondsSinceEpoch % 100000}-${++_refCounter}';
 
+  /// تصفير جميع الطلبات استعداداً لعرض حي جديد.
+  void reset() {
+    _store.clear();
+    _orderCounter = 1000;
+    _refCounter = 0;
+    if (!_changes.isClosed) _changes.add(const []);
+  }
+
   Future<void> dispose() => _changes.close();
 }
